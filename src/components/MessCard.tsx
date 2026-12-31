@@ -121,16 +121,16 @@ export const MessCard: React.FC<MessCardProps> = ({
           )}
         </div>
 
-        {/* Aligned Footer Row: ₹/meal + Add/Remove Cart + View menu */}
+        {/* Aligned Footer Row: ₹/meal + Lunch · Dinner + Add/Remove Cart + View menu */}
         <div className="pt-2.5 border-t border-[#1F1C19]/5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="flex items-baseline gap-0.5 shrink-0">
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-0.5">
               <span className="text-base font-bold text-[#1F1C19]">
                 ₹{mess.pricePerMeal}
               </span>
               <span className="text-[11px] text-[#6B635B]">/meal</span>
             </div>
-            <span className="hidden sm:inline text-[11px] font-medium text-[#6B635B] truncate">
+            <span className="block text-[10px] font-medium text-[#6B635B] whitespace-nowrap">
               {[mess.hasLunch && 'Lunch', mess.hasDinner && 'Dinner']
                 .filter(Boolean)
                 .join(' · ')}

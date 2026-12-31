@@ -351,7 +351,7 @@ export const NearbyMapView: React.FC<NearbyMapViewProps> = ({
   return (
     <div
       ref={wrapperRef}
-      className="relative min-h-[260px] h-[500px] sm:h-[560px] w-full overflow-hidden rounded-[22px] border border-white/80 shadow-glass bg-[#EFE7DA]"
+      className="relative min-h-[260px] h-[380px] sm:h-[480px] lg:h-[560px] xl:h-[620px] w-full overflow-hidden rounded-[22px] border border-white/80 shadow-glass bg-[#EFE7DA]"
     >
       {/* Glass Skeleton Shimmer */}
       {!mapReady && (

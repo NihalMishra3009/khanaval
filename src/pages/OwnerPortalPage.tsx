@@ -477,10 +477,12 @@ export const OwnerPortalPage: React.FC = () => {
         </div>
       )}
 
+      {/* Responsive xl+ 2-Column Workspace (Menu CRUD + Weekly Schedule) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start">
       {/* 7-Day Menu CRUD Section */}
-      <section className="editorial-card p-5">
+      <section className="editorial-card p-4 sm:p-5 xl:col-span-7">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div className="overflow-x-auto pb-1">
+          <div className="overflow-x-auto no-scrollbar pb-1">
             <CurvedTabs<DayKey>
               size="sm"
               value={dayKey}
@@ -492,7 +494,7 @@ export const OwnerPortalPage: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <CurvedTabs<MealSlot>
               size="sm"
               value={mealSlot}
@@ -616,7 +618,7 @@ export const OwnerPortalPage: React.FC = () => {
             </div>
 
             {/* Quick Thali / Dish Presets */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pt-1">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
               <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#6B635B] shrink-0 mr-0.5">
                 <ImagePlus className="h-3 w-3 text-[#C85A32]" />
                 Presets:
@@ -745,7 +747,7 @@ export const OwnerPortalPage: React.FC = () => {
             return (
               <div
                 key={item.id}
-                className="py-3 flex items-center justify-between gap-3"
+                className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <img
@@ -758,7 +760,7 @@ export const OwnerPortalPage: React.FC = () => {
                   />
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <DietMark diet={dishDiet} />
                       <p className="text-sm font-semibold text-[#1F1C19] truncate">
                         {item.name}
@@ -774,7 +776,7 @@ export const OwnerPortalPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center justify-end gap-1 shrink-0 pl-16 sm:pl-0">
                   <button
                     type="button"
                     aria-label="Move up"
@@ -827,7 +829,7 @@ export const OwnerPortalPage: React.FC = () => {
       </section>
 
       {/* 7-Day Weekly Schedule ("Kab Chalu, Kab Band") */}
-      <section className="editorial-card p-5">
+      <section className="editorial-card p-4 sm:p-5 xl:col-span-5 xl:sticky xl:top-20">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <h2 className="font-display text-lg font-bold text-[#1F1C19] flex items-center gap-2">
@@ -838,7 +840,7 @@ export const OwnerPortalPage: React.FC = () => {
               Set daily Lunch/Dinner open-close hours &amp; Weekly Off days.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleApplyToAllWeekdays}
@@ -864,72 +866,81 @@ export const OwnerPortalPage: React.FC = () => {
             return (
               <div
                 key={d}
-                className="rounded-2xl bg-[#FAF6F0] px-3.5 py-2.5 grid grid-cols-1 sm:grid-cols-12 items-center gap-2 text-xs"
+                className="rounded-2xl bg-[#FAF6F0] px-3.5 py-2.5 grid grid-cols-1 sm:grid-cols-12 xl:grid-cols-1 items-center gap-2 text-xs"
               >
-                <div className="sm:col-span-2 font-bold text-[#1F1C19] flex items-center justify-between sm:justify-start gap-2">
+                <div className="sm:col-span-2 xl:col-span-1 font-bold text-[#1F1C19] flex items-center justify-between gap-2">
                   <span>{DAY_LABELS[d]}</span>
-                  <label className="inline-flex items-center gap-1 text-[11px] font-medium text-[#6B635B] sm:hidden">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#6B635B] sm:hidden xl:inline-flex cursor-pointer">
                     <input
                       type="checkbox"
                       checked={row.isWeeklyOff}
                       onChange={(e) =>
                         handleScheduleChange(d, 'isWeeklyOff', e.target.checked)
                       }
+                      className="accent-[#C85A32]"
                     />
-                    Weekly Off
+                    <span>Weekly Off</span>
                   </label>
                 </div>
 
-                <div className="sm:col-span-4 flex items-center gap-1.5">
-                  <Clock className="h-3 w-3 text-[#6B635B] shrink-0" />
-                  <input
-                    type="text"
-                    disabled={row.isWeeklyOff}
-                    value={row.lunchOpen}
-                    onChange={(e) =>
-                      handleScheduleChange(d, 'lunchOpen', e.target.value)
-                    }
-                    aria-label={`${DAY_LABELS[d]} lunch open`}
-                    className="w-full rounded-lg bg-white border border-[#1F1C19]/10 px-2 py-1 text-[11px] disabled:opacity-50"
-                  />
-                  <span>–</span>
-                  <input
-                    type="text"
-                    disabled={row.isWeeklyOff}
-                    value={row.lunchClose}
-                    onChange={(e) =>
-                      handleScheduleChange(d, 'lunchClose', e.target.value)
-                    }
-                    aria-label={`${DAY_LABELS[d]} lunch close`}
-                    className="w-full rounded-lg bg-white border border-[#1F1C19]/10 px-2 py-1 text-[11px] disabled:opacity-50"
-                  />
+                <div className="sm:col-span-10 xl:col-span-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <Clock className="h-3 w-3 text-[#6B635B] shrink-0 sm:hidden xl:inline" />
+                    <span className="text-[10px] font-semibold text-[#6B635B] w-10 shrink-0 sm:hidden xl:inline">
+                      Lunch
+                    </span>
+                    <input
+                      type="text"
+                      disabled={row.isWeeklyOff}
+                      value={row.lunchOpen}
+                      onChange={(e) =>
+                        handleScheduleChange(d, 'lunchOpen', e.target.value)
+                      }
+                      aria-label={`${DAY_LABELS[d]} lunch open`}
+                      className="w-full min-w-0 rounded-lg bg-white border border-[#1F1C19]/10 px-2 py-1 text-[11px] disabled:opacity-50"
+                    />
+                    <span>–</span>
+                    <input
+                      type="text"
+                      disabled={row.isWeeklyOff}
+                      value={row.lunchClose}
+                      onChange={(e) =>
+                        handleScheduleChange(d, 'lunchClose', e.target.value)
+                      }
+                      aria-label={`${DAY_LABELS[d]} lunch close`}
+                      className="w-full min-w-0 rounded-lg bg-white border border-[#1F1C19]/10 px-2 py-1 text-[11px] disabled:opacity-50"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-semibold text-[#6B635B] w-10 shrink-0 sm:hidden xl:inline">
+                      Dinner
+                    </span>
+                    <input
+                      type="text"
+                      disabled={row.isWeeklyOff}
+                      value={row.dinnerOpen}
+                      onChange={(e) =>
+                        handleScheduleChange(d, 'dinnerOpen', e.target.value)
+                      }
+                      aria-label={`${DAY_LABELS[d]} dinner open`}
+                      className="w-full min-w-0 rounded-lg bg-white border border-[#1F1C19]/10 px-2 py-1 text-[11px] disabled:opacity-50"
+                    />
+                    <span>–</span>
+                    <input
+                      type="text"
+                      disabled={row.isWeeklyOff}
+                      value={row.dinnerClose}
+                      onChange={(e) =>
+                        handleScheduleChange(d, 'dinnerClose', e.target.value)
+                      }
+                      aria-label={`${DAY_LABELS[d]} dinner close`}
+                      className="w-full min-w-0 rounded-lg bg-white border border-[#1F1C19]/10 px-2 py-1 text-[11px] disabled:opacity-50"
+                    />
+                  </div>
                 </div>
 
-                <div className="sm:col-span-4 flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    disabled={row.isWeeklyOff}
-                    value={row.dinnerOpen}
-                    onChange={(e) =>
-                      handleScheduleChange(d, 'dinnerOpen', e.target.value)
-                    }
-                    aria-label={`${DAY_LABELS[d]} dinner open`}
-                    className="w-full rounded-lg bg-white border border-[#1F1C19]/10 px-2 py-1 text-[11px] disabled:opacity-50"
-                  />
-                  <span>–</span>
-                  <input
-                    type="text"
-                    disabled={row.isWeeklyOff}
-                    value={row.dinnerClose}
-                    onChange={(e) =>
-                      handleScheduleChange(d, 'dinnerClose', e.target.value)
-                    }
-                    aria-label={`${DAY_LABELS[d]} dinner close`}
-                    className="w-full rounded-lg bg-white border border-[#1F1C19]/10 px-2 py-1 text-[11px] disabled:opacity-50"
-                  />
-                </div>
-
-                <div className="hidden sm:flex sm:col-span-2 justify-end">
+                <div className="hidden sm:flex xl:hidden sm:col-span-12 justify-end">
                   <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#6B635B] cursor-pointer">
                     <input
                       type="checkbox"
@@ -939,7 +950,7 @@ export const OwnerPortalPage: React.FC = () => {
                       }
                       className="accent-[#C85A32]"
                     />
-                    <span>Off</span>
+                    <span>Weekly Off</span>
                   </label>
                 </div>
               </div>
@@ -947,6 +958,7 @@ export const OwnerPortalPage: React.FC = () => {
           })}
         </div>
       </section>
+      </div>
 
       {/* Edit Dish Modal / Drawer (Swap/Remove Image + Reorder + Delete) */}
       {editingItem && (

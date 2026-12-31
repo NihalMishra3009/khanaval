@@ -47,6 +47,18 @@ Khanaval is a full-stack local mess, tiffin, and homestyle kitchen discovery web
    npm run build
    ```
 
+## Cloudflare Workers Deployment
+
+This repository is pre-configured for **Cloudflare Workers** (`wrangler.jsonc` + `worker/index.mjs`) with static SPA assets served from `./dist` (`not_found_handling: "single-page-application"`) and `/api/*` routed to the Worker entrypoint (`run_worker_first: ["/api/*"]`).
+
+- **Root directory**: `/`
+- **Build command**: `npm run build`
+- **Deploy command**: `npx wrangler deploy`
+- **Local dry-run verification**:
+  ```bash
+  npm ci && npm run build && npx wrangler deploy --dry-run
+  ```
+
 ## API Endpoints
 
 - `GET /api/v1/messes/nearby?lat=&lng=&radiusKm=10`
@@ -76,7 +88,10 @@ Khanaval is a full-stack local mess, tiffin, and homestyle kitchen discovery web
 │   ├── pages/
 │   ├── services/
 │   └── types/
+├── worker/
+│   └── index.mjs
 ├── .env.example
 ├── package.json
-└── vite.config.ts
+├── vite.config.ts
+└── wrangler.jsonc
 ```

@@ -66,7 +66,7 @@ export const GlassNavbar: React.FC = () => {
             className="flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-white border border-[#1F1C19]/10 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#1F1C19] shadow-sm transition-all min-w-0"
           >
             <MapPin className="h-3.5 w-3.5 text-[#C85A32] shrink-0" />
-            <span className="max-w-[140px] sm:max-w-[200px] truncate">
+            <span className="max-w-[115px] sm:max-w-[160px] md:max-w-[135px] lg:max-w-[210px] truncate">
               {location.areaLabel || 'Kalamboli, Navi Mumbai'}
             </span>
           </button>
@@ -91,7 +91,7 @@ export const GlassNavbar: React.FC = () => {
                 key={item.label}
                 type="button"
                 onClick={() => navigateTo(item.page)}
-                className={`relative flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold whitespace-nowrap transition-all duration-200 ${
+                className={`relative flex items-center gap-1.5 rounded-full px-2.5 lg:px-3.5 py-1 text-xs font-semibold whitespace-nowrap transition-all duration-200 ${
                   isActive
                     ? 'bg-white text-[#1F1C19] shadow-sm'
                     : 'text-[#6B635B] hover:text-[#1F1C19]'

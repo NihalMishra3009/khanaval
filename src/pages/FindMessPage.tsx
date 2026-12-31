@@ -56,7 +56,7 @@ export const FindMessPage: React.FC = () => {
         </div>
 
         {/* Quick-Open Specific Mess Pills */}
-        <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="mt-3 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           <span className="text-[11px] font-semibold text-[#6B635B] shrink-0">
             Quick open:
           </span>
@@ -88,7 +88,7 @@ export const FindMessPage: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
           {matchingResults.map(({ mess, matchedDishes }) => {
             const inCart = cartItems.some((c) => c.messId === mess.id);
             const status = getMessOpenStatus(mess);
@@ -97,12 +97,12 @@ export const FindMessPage: React.FC = () => {
               <div
                 key={mess.id}
                 onClick={() => navigateTo('mess-detail', mess.id)}
-                className="editorial-card p-4 flex items-center gap-3.5 cursor-pointer hover:shadow-glass-lg transition-all"
+                className="editorial-card p-3.5 sm:p-4 flex items-start sm:items-center gap-3 sm:gap-3.5 cursor-pointer hover:shadow-glass-lg transition-all"
               >
                 <img
                   src={mess.photos[0]}
                   alt={mess.name}
-                  className="h-20 w-20 rounded-2xl object-cover shrink-0 bg-[#F5EFE6]"
+                  className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover shrink-0 bg-[#F5EFE6]"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
@@ -133,7 +133,7 @@ export const FindMessPage: React.FC = () => {
                       </span>
                     </p>
                   )}
-                  <div className="mt-2 flex items-center justify-between gap-2">
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-bold text-[#1F1C19]">
                         ₹{mess.pricePerMeal}
