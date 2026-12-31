@@ -1,0 +1,105 @@
+{
+  "name": "Khanaval WhatsApp 1-5 Discovery Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "khanaval-whatsapp",
+        "responseMode": "responseNode"
+      },
+      "id": "webhook-in",
+      "name": "WhatsApp Cloud API Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [180, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.choice || $json.body.text }}",
+              "operation": "regex",
+              "value2": "^[1-5]$"
+            }
+          ]
+        }
+      },
+      "id": "check-choice",
+      "name": "Is 1-5 Menu Selection?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.KHANAVAL_API_BASE || 'http://localhost:3001' }}/api/v1/messes/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "query", "value": "={{ $json.body.dishQuery || $json.body.text || '' }}" },
+            { "name": "lat", "value": "={{ $json.body.lat || 19.0355 }}" },
+            { "name": "lng", "value": "={{ $json.body.lng || 73.1025 }}" },
+            { "name": "radiusKm", "value": "10" }
+          ]
+        }
+      },
+      "id": "search-messes",
+      "name": "Search Nearby Messes (<= 10 km)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.KHANAVAL_API_BASE || 'http://localhost:3001' }}/api/v1/whatsapp/session",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "messId", "value": "={{ $json.body.messId || 'annapurna-home-kitchen' }}" },
+            { "name": "phone", "value": "={{ $json.body.from || '' }}" },
+            { "name": "choice", "value": "={{ $json.body.choice || $json.body.text }}" },
+            { "name": "travelMode", "value": "={{ $json.body.travelMode || 'driving' }}" }
+          ]
+        }
+      },
+      "id": "session-choice",
+      "name": "Resolve 1-5 WhatsApp Action",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 180]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}"
+      },
+      "id": "respond-webhook",
+      "name": "Reply to WhatsApp Cloud API",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [960, 300]
+    }
+  ],
+  "connections": {
+    "WhatsApp Cloud API Webhook": {
+      "main": [[{ "node": "Is 1-5 Menu Selection?", "type": "main", "index": 0 }]]
+    },
+    "Is 1-5 Menu Selection?": {
+      "main": [
+        [{ "node": "Resolve 1-5 WhatsApp Action", "type": "main", "index": 0 }],
+        [{ "node": "Search Nearby Messes (<= 10 km)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Resolve 1-5 WhatsApp Action": {
+      "main": [[{ "node": "Reply to WhatsApp Cloud API", "type": "main", "index": 0 }]]
+    },
+    "Search Nearby Messes (<= 10 km)": {
+      "main": [[{ "node": "Reply to WhatsApp Cloud API", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
