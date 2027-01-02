@@ -16,6 +16,11 @@ import { getCurrentDayKey, getMessOpenStatus } from '../data/messes';
 import { LOCAL_THALI_FALLBACK_SVG } from '../services/dishImages';
 import { formatDistance } from '../services/location';
 import {
+  getKhanavalChatSessionId,
+  KhanavalChatPayload,
+  sendKhanavalChatMessage,
+} from '../services/n8nChat';
+import {
   OwnerStagedDraft,
   parseOwnerCopilotCommand,
   postOwnerN8nSyncEvent,
@@ -42,6 +47,28 @@ function nowTime(): string {
   return new Date().toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
+  });
+}
+
+function renderFormattedMessageText(text: string): React.ReactNode {
+  const lines = text.split('\n');
+  return lines.map((line, lineIdx) => {
+    const bulletNorm = line.replace(/^\s*\*\s+/, '• ');
+    const parts = bulletNorm.split(/(\*\*[^*]+\*\*)/g);
+    return (
+      <React.Fragment key={lineIdx}>
+        {parts.map((part, idx) =>
+          part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
+            <strong key={idx} className="font-semibold">
+              {part.slice(2, -2)}
+            </strong>
+          ) : (
+            <React.Fragment key={idx}>{part}</React.Fragment>
+          )
+        )}
+        {lineIdx < lines.length - 1 && <br />}
+      </React.Fragment>
+    );
   });
 }
 
@@ -90,6 +117,7 @@ export const FloatingBot: React.FC = () => {
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [isSendingChat, setIsSendingChat] = useState(false);
   const [applyingDraftId, setApplyingDraftId] = useState<string | null>(null);
   const [activeMessId, setActiveMessId] = useState<string | null>(
     nearbyMesses[0]?.id ?? null
@@ -386,9 +414,9 @@ export const FloatingBot: React.FC = () => {
     };
   };
 
-  const sendMessageText = (text: string) => {
+  const sendMessageText = async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || isSendingChat) return;
 
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
@@ -397,12 +425,50 @@ export const FloatingBot: React.FC = () => {
       time: nowTime(),
     };
 
-    const botMsg = isOwnerMode
+    const localReply = isOwnerMode
       ? buildOwnerReply(trimmed)
       : buildBuyerReply(trimmed);
 
-    setMessages((prev) => [...prev, userMsg, botMsg]);
+    const payload: KhanavalChatPayload = {
+      sessionId: getKhanavalChatSessionId(),
+      chatInput: trimmed,
+      role: user?.role ?? 'guest',
+      areaLabel: location.areaLabel || undefined,
+      radiusKm,
+      selectedMessId: activeMessId,
+      ownedMessId: user?.ownedMessId ?? null,
+    };
+
+    const hasStructuredLocalCard = isOwnerMode
+      ? Boolean(localReply.draft) || !ownedMess
+      : Boolean(localReply.actions && localReply.actions.length > 0);
+
     setInput('');
+
+    if (hasStructuredLocalCard) {
+      setMessages((prev) => [...prev, userMsg, localReply]);
+      sendKhanavalChatMessage(payload).catch(() => {});
+      return;
+    }
+
+    setMessages((prev) => [...prev, userMsg]);
+    setIsSendingChat(true);
+    try {
+      const n8nText = await sendKhanavalChatMessage(payload);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `bot-n8n-${Date.now()}`,
+          sender: 'bot',
+          text: n8nText || localReply.text,
+          time: nowTime(),
+        },
+      ]);
+    } catch {
+      setMessages((prev) => [...prev, localReply]);
+    } finally {
+      setIsSendingChat(false);
+    }
   };
 
   const handleApplyDraft = async (msgId: string, draft: OwnerStagedDraft) => {
@@ -572,7 +638,9 @@ export const FloatingBot: React.FC = () => {
                       : 'bg-white text-[#1F1C19] border border-[#1F1C19]/6 rounded-bl-sm'
                   }`}
                 >
-                  <p className="whitespace-pre-line">{msg.text}</p>
+                  <p className="whitespace-pre-line">
+                    {renderFormattedMessageText(msg.text)}
+                  </p>
 
                   {/* Owner Staged Draft Preview Card */}
                   {msg.draft && (
@@ -709,6 +777,14 @@ export const FloatingBot: React.FC = () => {
                 </span>
               </div>
             ))}
+            {isSendingChat && (
+              <div className="flex items-start">
+                <div className="rounded-2xl rounded-bl-sm bg-white border border-[#1F1C19]/6 px-3.5 py-2 text-xs text-[#6B635B] shadow-sm inline-flex items-center gap-2">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C85A32]" />
+                  <span>Thinking...</span>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Role-Aware Quick Chips */}
@@ -761,14 +837,19 @@ export const FloatingBot: React.FC = () => {
             />
             <button
               type="submit"
+              disabled={isSendingChat}
               aria-label="Send message"
-              className={`flex h-8 w-8 items-center justify-center rounded-full text-white shrink-0 transition-colors ${
+              className={`flex h-8 w-8 items-center justify-center rounded-full text-white shrink-0 transition-colors disabled:opacity-60 ${
                 isOwnerMode
                   ? 'bg-[#5C7363] hover:bg-[#4b6052]'
                   : 'bg-[#C85A32] hover:bg-[#B04B27]'
               }`}
             >
-              <Send className="h-3.5 w-3.5" />
+              {isSendingChat ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5" />
+              )}
             </button>
           </form>
         </div>
