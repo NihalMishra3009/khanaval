@@ -42,7 +42,7 @@ export function CurvedTabs<T extends string>({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(opt.value)}
-            className={`relative inline-flex items-center justify-center gap-1.5 rounded-full font-semibold whitespace-nowrap transition-all duration-200 ${paddingClass} ${
+            className={`relative inline-flex items-center justify-center gap-1.5 rounded-full font-semibold transition-all duration-200 ${paddingClass} ${
               fullWidth ? 'flex-1' : ''
             } ${
               isActive

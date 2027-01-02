@@ -144,8 +144,8 @@ export const ExplorePage: React.FC = () => {
         </div>
 
         {/* Row 2: Wide Unified Glass Filter & Dish Search Bar */}
-        <div className="mt-4 glass-surface rounded-2xl xl:rounded-full p-2.5 sm:px-4 sm:py-2.5 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
-          <div className="relative flex-1 min-w-0">
+        <div className="mt-4 glass-surface rounded-2xl xl:rounded-full p-2.5 sm:px-4 sm:py-2.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="relative flex-1 min-w-[220px]">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B635B]" />
             <input
               type="text"
@@ -156,8 +156,8 @@ export const ExplorePage: React.FC = () => {
             />
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between xl:justify-end gap-2.5">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
+          <div className="flex flex-wrap items-center justify-between xl:justify-end gap-2.5">
+            <div className="flex items-center gap-1.5">
               <Radar className="h-3.5 w-3.5 text-[#C85A32] shrink-0" />
               {RADIUS_OPTIONS.map((km) => {
                 const active = radiusKm === km;
@@ -166,7 +166,7 @@ export const ExplorePage: React.FC = () => {
                     key={km}
                     type="button"
                     onClick={() => setRadiusKm(km)}
-                    className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-all ${
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition-all ${
                       active
                         ? 'bg-[#C85A32] text-white shadow-sm'
                         : 'bg-white/80 hover:bg-white text-[#6B635B]'
@@ -178,7 +178,7 @@ export const ExplorePage: React.FC = () => {
               })}
             </div>
 
-            <div className="flex items-center justify-between sm:justify-end gap-2.5">
+            <div className="flex items-center gap-2.5">
               <span className="text-xs text-[#6B635B] whitespace-nowrap">
                 <strong className="text-[#1F1C19]">
                   {filteredMesses.length}
@@ -204,7 +204,7 @@ export const ExplorePage: React.FC = () => {
         </div>
 
         {/* Row 3: Snug Single-Row Category Chips */}
-        <div className="mt-3 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
           {FILTER_CHIPS.map((chip) => {
             const active = activeChip === chip;
             return (
@@ -235,7 +235,7 @@ export const ExplorePage: React.FC = () => {
       {discoveryMode === 'map' ? (
         <Suspense
           fallback={
-            <div className="min-h-[260px] h-[380px] sm:h-[480px] lg:h-[560px] xl:h-[620px] w-full rounded-[22px] glass-surface animate-pulse" />
+            <div className="min-h-[260px] h-[500px] sm:h-[560px] w-full rounded-[22px] glass-surface animate-pulse" />
           }
         >
           <LazyNearbyMapView
@@ -277,7 +277,7 @@ export const ExplorePage: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
           {searchResults.map(({ mess, matchedDishes }) => (
             <MessCard
               key={mess.id}

@@ -16,13 +16,11 @@
     --whatsapp: #1f9d55;
   }
 
-  html,
-  body {
+  html {
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     background-color: #faf6f0;
     color: #1f1c19;
     scroll-behavior: smooth;
-    overflow-x: clip;
   }
 
   h1,
@@ -55,14 +53,6 @@
     border: 1px solid rgba(31, 28, 25, 0.06);
     border-radius: 22px;
     box-shadow: 0 8px 24px rgba(31, 28, 25, 0.05);
-  }
-
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
   }
 }
 

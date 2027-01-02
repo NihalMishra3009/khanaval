@@ -76,7 +76,7 @@ export const MessDetailPage: React.FC = () => {
   return (
     <main className="w-full max-w-none px-4 sm:px-6 lg:px-8 xl:px-10 pt-4 pb-36 md:pb-24">
       {/* Hero Photo Carousel */}
-      <section className="relative h-52 sm:h-72 lg:h-80 xl:h-96 w-full overflow-hidden rounded-[24px] bg-[#F5EFE6] shadow-glass">
+      <section className="relative h-60 sm:h-80 w-full overflow-hidden rounded-[24px] bg-[#F5EFE6] shadow-glass">
         <img
           src={photos[photoIdx % photos.length]}
           alt={selectedMess.name}
@@ -148,10 +148,8 @@ export const MessDetailPage: React.FC = () => {
         )}
       </section>
 
-      {/* Responsive 2-Column Editorial Layout on lg+ (1-Column on Mobile/Tablet) */}
-      <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
       {/* Mess Header Card */}
-      <section className="editorial-card p-5 sm:p-6 lg:col-span-5 lg:sticky lg:top-20">
+      <section className="editorial-card p-5 sm:p-6 mt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span
@@ -229,8 +227,8 @@ export const MessDetailPage: React.FC = () => {
           </button>
 
           {weeklyOpen && selectedMess.weeklySchedule && (
-            <div className="px-3 sm:px-4 pb-3 pt-1 border-t border-[#1F1C19]/5 overflow-x-auto no-scrollbar">
-              <table className="w-full text-left text-xs whitespace-nowrap">
+            <div className="px-4 pb-3 pt-1 border-t border-[#1F1C19]/5 overflow-x-auto">
+              <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="text-[#6B635B] border-b border-[#1F1C19]/5">
                     <th className="py-1.5 font-semibold">Day</th>
@@ -302,7 +300,7 @@ export const MessDetailPage: React.FC = () => {
       </section>
 
       {/* 7-Day Menu Section */}
-      <section className="editorial-card p-5 sm:p-6 lg:col-span-7">
+      <section className="editorial-card p-5 sm:p-6 mt-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-2xl font-bold text-[#1F1C19]">
@@ -327,7 +325,7 @@ export const MessDetailPage: React.FC = () => {
         </div>
 
         {/* 7-Day Curved Tab Bar (Mon–Sun) */}
-        <div className="mt-4 overflow-x-auto no-scrollbar pb-1">
+        <div className="mt-4 overflow-x-auto pb-1">
           <CurvedTabs<DayKey>
             size="sm"
             value={dayKey}
@@ -360,14 +358,12 @@ export const MessDetailPage: React.FC = () => {
                     }}
                     className="h-14 w-14 rounded-xl object-cover shrink-0 bg-[#F5EFE6] border border-[#1F1C19]/8"
                   />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
-                        <DietMark diet={dishDiet} />
-                        <h3 className="text-sm sm:text-base font-semibold text-[#1F1C19] truncate">
-                          {item.name}
-                        </h3>
-                      </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <DietMark diet={dishDiet} />
+                      <h3 className="text-sm sm:text-base font-semibold text-[#1F1C19] truncate">
+                        {item.name}
+                      </h3>
                       <DishDietPill diet={dishDiet} />
                       {item.tag && (
                         <span className="hidden sm:inline-block rounded-full bg-[#F9ECE7] px-2 py-0.5 text-[10px] font-semibold text-[#C85A32]">
@@ -412,7 +408,6 @@ export const MessDetailPage: React.FC = () => {
           </span>
         </div>
       </section>
-      </div>
 
       {/* Docked Glass Bar: WhatsApp + Get Directions */}
       <FloatingActionDock

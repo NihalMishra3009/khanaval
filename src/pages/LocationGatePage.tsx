@@ -158,16 +158,16 @@ export const LocationGatePage: React.FC = () => {
                   type="button"
                   onClick={detectLocation}
                   disabled={location.status === 'requesting'}
-                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#C85A32] hover:bg-[#B04B27] disabled:opacity-70 text-white px-5 py-3.5 text-sm font-semibold shadow-sm transition-all text-center"
+                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#C85A32] hover:bg-[#B04B27] disabled:opacity-70 text-white px-6 py-3.5 text-sm font-semibold shadow-sm transition-all whitespace-nowrap"
                 >
                   {location.status === 'requesting' ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                       <span>Detecting your neighborhood...</span>
                     </>
                   ) : (
                     <>
-                      <MapPin className="h-4 w-4 shrink-0" />
+                      <MapPin className="h-4 w-4" />
                       <span>Allow Location Access</span>
                     </>
                   )}
@@ -183,7 +183,7 @@ export const LocationGatePage: React.FC = () => {
                         true
                       )
                     }
-                    className="flex-1 inline-flex items-center justify-center rounded-full glass-surface hover:bg-white text-[#1F1C19] px-4 py-3.5 text-xs sm:text-sm font-semibold transition-all text-center leading-snug"
+                    className="flex-1 inline-flex items-center justify-center rounded-full glass-surface hover:bg-white text-[#1F1C19] px-5 py-3.5 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap"
                   >
                     Use Demo Location ({DEMO_LOCATION.areaLabel})
                   </button>

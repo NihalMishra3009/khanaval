@@ -38,7 +38,7 @@ export const FloatingTabBar: React.FC = () => {
       ? [
           {
             id: 'owner',
-            label: 'Owner',
+            label: 'Owner Portal',
             page: 'owner-portal' as AppPage,
             icon: <ChefHat className="h-4 w-4" />,
           },
@@ -53,10 +53,10 @@ export const FloatingTabBar: React.FC = () => {
   ];
 
   return (
-    <div className="md:hidden fixed bottom-3 left-0 right-0 z-40 px-2.5 sm:px-3 pointer-events-none">
+    <div className="md:hidden fixed bottom-3.5 left-0 right-0 z-40 px-3 pointer-events-none">
       <nav
         aria-label="Mobile bottom navigation"
-        className="pointer-events-auto mx-auto max-w-[430px] glass-surface-strong rounded-full px-1 py-1 flex items-center justify-between gap-0.5"
+        className="pointer-events-auto mx-auto max-w-[390px] glass-surface-strong rounded-full px-1.5 py-1 flex items-center justify-between"
       >
         {tabs.map((tab) => {
           const isActive =
@@ -73,7 +73,7 @@ export const FloatingTabBar: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => navigateTo(tab.page)}
-              className={`relative flex flex-1 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full py-1.5 px-1 text-[9.5px] sm:text-[10px] font-semibold transition-all duration-200 ${
+              className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-[10px] font-semibold transition-all duration-200 ${
                 isActive
                   ? 'bg-white text-[#1F1C19] shadow-sm'
                   : 'text-[#6B635B] hover:text-[#1F1C19]'

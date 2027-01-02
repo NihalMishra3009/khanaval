@@ -30,11 +30,11 @@ Khanaval is a full-stack local mess, tiffin, and homestyle kitchen discovery web
    npm install
    ```
 
-2. **Configure environment** (optional for Google Maps Hybrid/Directions; satellite fallback works out of the box):
+2. **Configure environment** (optional for Google Maps Hybrid/Directions and n8n chat; satellite fallback works out of the box):
    ```bash
    cp .env.example .env
    ```
-   Set `VITE_GOOGLE_MAPS_API_KEY=` in `.env`.
+   Set `VITE_GOOGLE_MAPS_API_KEY=` and, to enable n8n chat, `VITE_N8N_CHAT_WEBHOOK_URL=` in `.env`. The chat URL is exposed to browser clients, so use an endpoint intended for public access and protect it against abuse.
 
 3. **Run development server** (starts Vite + API middleware):
    ```bash
@@ -49,7 +49,7 @@ Khanaval is a full-stack local mess, tiffin, and homestyle kitchen discovery web
 
 ## Cloudflare Workers Deployment
 
-This repository is pre-configured for **Cloudflare Workers** (`wrangler.jsonc` + `worker/index.mjs`) with static SPA assets served from `./dist` (`not_found_handling: "single-page-application"`) and `/api/*` routed to the Worker entrypoint (`run_worker_first: ["/api/*"]`).
+The repository is pre-configured for **Cloudflare Workers** (`wrangler.jsonc` + `worker/index.mjs`) with static SPA assets served from `./dist` (`not_found_handling: "single-page-application"`) and `/api/*` routed to the Worker entrypoint (`run_worker_first: ["/api/*"]`).
 
 - **Root directory**: `/`
 - **Build command**: `npm run build`
@@ -88,10 +88,7 @@ This repository is pre-configured for **Cloudflare Workers** (`wrangler.jsonc` +
 │   ├── pages/
 │   ├── services/
 │   └── types/
-├── worker/
-│   └── index.mjs
 ├── .env.example
 ├── package.json
-├── vite.config.ts
-└── wrangler.jsonc
+└── vite.config.ts
 ```
