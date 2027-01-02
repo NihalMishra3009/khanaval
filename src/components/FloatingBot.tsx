@@ -25,7 +25,7 @@ import {
   parseOwnerCopilotCommand,
   postOwnerN8nSyncEvent,
 } from '../services/ownerCopilot';
-import { AppPage, MessWithDistance } from '../types/mess';
+import { AppPage } from '../types/mess';
 import { DietMark, DishDietPill } from './DietTag';
 
 interface ChatAction {
@@ -97,7 +97,6 @@ export const FloatingBot: React.FC = () => {
     location,
     radiusKm,
     nearbyMesses,
-    addToCart,
     updateOwnerMess,
     updateOwnerSchedule,
     logout,
@@ -112,20 +111,9 @@ export const FloatingBot: React.FC = () => {
   const [isSendingChat, setIsSendingChat] = useState(false);
   const [waitingSeconds, setWaitingSeconds] = useState(0);
   const [applyingDraftId, setApplyingDraftId] = useState<string | null>(null);
-  const [activeMessId, setActiveMessId] = useState<string | null>(
-    nearbyMesses[0]?.id ?? null
-  );
+  const activeMessId = nearbyMesses[0]?.id ?? null;
 
-  const [buyerMessages, setBuyerMessages] = useState<ChatMessage[]>(() => [
-    {
-      id: 'buyer-welcome',
-      sender: 'bot',
-      text: `Namaste! Ask me anything about homestyle messes within ${radiusKm} km of ${
-        location.areaLabel || 'Kalamboli, Navi Mumbai'
-      } — replies come live from the Khanaval n8n workflow.`,
-      time: nowTime(),
-    },
-  ]);
+  const [buyerMessages, setBuyerMessages] = useState<ChatMessage[]>([]);
 
   const [ownerMessages, setOwnerMessages] = useState<ChatMessage[]>([]);
 
@@ -240,69 +228,6 @@ export const FloatingBot: React.FC = () => {
     });
   };
 
-  const inferBuyerNavActions = (queryRaw: string): ChatAction[] => {
-    const q = queryRaw.trim().toLowerCase();
-    const todayKey = getCurrentDayKey();
-    const currentMess =
-      nearbyMesses.find((m) => m.id === activeMessId) ?? nearbyMesses[0];
-
-    const choiceMatch = q.match(/^([1-5])(?:\s*[:.\-]|$)/);
-    if (choiceMatch && currentMess) {
-      const choice = choiceMatch[1];
-      fetch('/api/v1/whatsapp/session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messId: currentMess.id,
-          messName: currentMess.name,
-          choice,
-        }),
-      }).catch(() => {});
-
-      if (choice === '4') {
-        return [
-          {
-            type: 'directions',
-            label: `Route to ${currentMess.name.split(' ')[0]}`,
-            messId: currentMess.id,
-          },
-        ];
-      }
-      if (choice === '1' || choice === '2' || choice === '3') {
-        return [
-          {
-            type: 'open-mess',
-            label: `Open ${currentMess.name.split(' ')[0]}`,
-            messId: currentMess.id,
-          },
-        ];
-      }
-    }
-
-    if (q.includes('cart') || q.includes('saved')) {
-      return [{ type: 'open-saved', label: 'Open Saved Cart' }];
-    }
-
-    const matchedMess: MessWithDistance | undefined = nearbyMesses.find((m) => {
-      const inName = m.name.toLowerCase().includes(q);
-      const inArea = m.area.toLowerCase().includes(q);
-      const inDish = m.menus[todayKey].lunch
-        .concat(m.menus[todayKey].dinner)
-        .some((d) => d.name.toLowerCase().includes(q));
-      return inName || inArea || inDish;
-    });
-
-    if (matchedMess) {
-      setActiveMessId(matchedMess.id);
-      return [
-        { type: 'open-mess', label: 'Open Menu', messId: matchedMess.id },
-        { type: 'directions', label: 'Route', messId: matchedMess.id },
-      ];
-    }
-
-    return [];
-  };
-
   const buildOwnerDraftReply = (queryRaw: string): ChatMessage | null => {
     if (!ownedMess) {
       return {
@@ -375,9 +300,6 @@ export const FloatingBot: React.FC = () => {
     setIsSendingChat(true);
     try {
       const n8nText = await sendKhanavalChatMessage(payload);
-      const quickNavActions = !isOwnerMode
-        ? inferBuyerNavActions(trimmed)
-        : undefined;
 
       setMessages((prev) => [
         ...prev,
@@ -386,9 +308,6 @@ export const FloatingBot: React.FC = () => {
           sender: 'bot',
           text: n8nText,
           time: nowTime(),
-          ...(quickNavActions && quickNavActions.length > 0
-            ? { actions: quickNavActions }
-            : {}),
         },
       ]);
     } catch (err) {
@@ -487,20 +406,6 @@ export const FloatingBot: React.FC = () => {
     }
     if (action.type === 'directions' && action.messId) {
       openDirections(action.messId);
-      return;
-    }
-    if (action.type === 'add-cart' && action.messId) {
-      addToCart(action.messId, 'lunch');
-      setBuyerMessages((prev) => [
-        ...prev,
-        {
-          id: `bot-added-${Date.now()}`,
-          sender: 'bot',
-          text: 'Added to your Saved Cart! Tap below to view your cart.',
-          time: nowTime(),
-          actions: [{ type: 'open-saved', label: 'Go to Saved Cart' }],
-        },
-      ]);
     }
   };
 
@@ -568,6 +473,11 @@ export const FloatingBot: React.FC = () => {
             ref={scrollRef}
             className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-[#FAF6F0]/55"
           >
+            {messages.length === 0 && !isSendingChat && (
+              <div className="py-8 px-4 text-center text-xs text-[#6B635B]">
+                Ask a question or tap a prompt below to chat with Khanaval n8n.
+              </div>
+            )}
             {messages.map((msg) => (
               <div
                 key={msg.id}
