@@ -8,13 +8,13 @@ import {
   Loader2,
   Navigation,
   Plus,
+  RotateCcw,
   Send,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { getCurrentDayKey, getMessOpenStatus } from '../data/messes';
+import { getCurrentDayKey } from '../data/messes';
 import { LOCAL_THALI_FALLBACK_SVG } from '../services/dishImages';
-import { formatDistance } from '../services/location';
 import {
   getKhanavalChatSessionId,
   KhanavalChatPayload,
@@ -25,13 +25,20 @@ import {
   parseOwnerCopilotCommand,
   postOwnerN8nSyncEvent,
 } from '../services/ownerCopilot';
-import { MessWithDistance } from '../types/mess';
+import { AppPage, MessWithDistance } from '../types/mess';
 import { DietMark, DishDietPill } from './DietTag';
 
 interface ChatAction {
-  type: 'open-mess' | 'add-cart' | 'directions' | 'open-saved' | 'owner-login';
+  type:
+    | 'open-mess'
+    | 'add-cart'
+    | 'directions'
+    | 'open-saved'
+    | 'owner-login'
+    | 'retry';
   label: string;
   messId?: string;
+  retryText?: string;
 }
 
 interface ChatMessage {
@@ -47,28 +54,6 @@ function nowTime(): string {
   return new Date().toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
-  });
-}
-
-function renderFormattedMessageText(text: string): React.ReactNode {
-  const lines = text.split('\n');
-  return lines.map((line, lineIdx) => {
-    const bulletNorm = line.replace(/^\s*\*\s+/, '• ');
-    const parts = bulletNorm.split(/(\*\*[^*]+\*\*)/g);
-    return (
-      <React.Fragment key={lineIdx}>
-        {parts.map((part, idx) =>
-          part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
-            <strong key={idx} className="font-semibold">
-              {part.slice(2, -2)}
-            </strong>
-          ) : (
-            <React.Fragment key={idx}>{part}</React.Fragment>
-          )
-        )}
-        {lineIdx < lines.length - 1 && <br />}
-      </React.Fragment>
-    );
   });
 }
 
@@ -95,6 +80,14 @@ const OWNER_QUICK_CHIPS: Array<{ label: string; template: string }> = [
   },
 ];
 
+const INTERNAL_ROUTE_MAP: Record<string, AppPage> = {
+  '/': 'explore',
+  '/explore': 'explore',
+  '/find-mess': 'find-mess',
+  '/saved': 'saved',
+  '/profile': 'profile',
+};
+
 export const FloatingBot: React.FC = () => {
   const {
     currentPage,
@@ -104,7 +97,6 @@ export const FloatingBot: React.FC = () => {
     location,
     radiusKm,
     nearbyMesses,
-    cartItems,
     addToCart,
     updateOwnerMess,
     updateOwnerSchedule,
@@ -118,6 +110,7 @@ export const FloatingBot: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [isSendingChat, setIsSendingChat] = useState(false);
+  const [waitingSeconds, setWaitingSeconds] = useState(0);
   const [applyingDraftId, setApplyingDraftId] = useState<string | null>(null);
   const [activeMessId, setActiveMessId] = useState<string | null>(
     nearbyMesses[0]?.id ?? null
@@ -127,16 +120,15 @@ export const FloatingBot: React.FC = () => {
     {
       id: 'buyer-welcome',
       sender: 'bot',
-      text: `Namaste! I'm Khanaval Bot (WhatsApp 1–5 guide). Showing ${nearbyMesses.length} kitchens within ${radiusKm} km of ${
+      text: `Namaste! Ask me anything about homestyle messes within ${radiusKm} km of ${
         location.areaLabel || 'Kalamboli, Navi Mumbai'
-      }. Pick a dish or reply 1: Lunch, 2: Dinner, 3: Owner Contact, 4: Directions, 5: Change Search!`,
+      } — replies come live from the Khanaval n8n workflow.`,
       time: nowTime(),
     },
   ]);
 
   const [ownerMessages, setOwnerMessages] = useState<ChatMessage[]>([]);
 
-  // Reset/seed owner welcome when ownedMess changes
   useEffect(() => {
     if (!isOwnerMode) return;
     if (ownedMess) {
@@ -161,6 +153,17 @@ export const FloatingBot: React.FC = () => {
     }
   }, [isOwnerMode, ownedMess?.id, ownedMess?.name]);
 
+  useEffect(() => {
+    if (!isSendingChat) {
+      setWaitingSeconds(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setWaitingSeconds((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isSendingChat]);
+
   const messages = isOwnerMode ? ownerMessages : buyerMessages;
   const setMessages = isOwnerMode ? setOwnerMessages : setBuyerMessages;
 
@@ -171,15 +174,78 @@ export const FloatingBot: React.FC = () => {
     if (isOpen && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, isOpen, isOwnerMode]);
+  }, [messages, isOpen, isOwnerMode, isSendingChat]);
 
-  const buildBuyerReply = (queryRaw: string): ChatMessage => {
+  const renderInlineMarkdown = (line: string): React.ReactNode => {
+    // Handle markdown links [label](href) and bold **text**
+    const tokenRegex = /(\*\*\[[^\]]+\]\([^)]+\)\*\*|\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g;
+    const parts = line.split(tokenRegex);
+
+    return parts.map((part, idx) => {
+      const boldLinkMatch = part.match(/^\*\*\[([^\]]+)\]\(([^)]+)\)\*\*$/);
+      const linkMatch = boldLinkMatch || part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+      if (linkMatch) {
+        const label = linkMatch[1];
+        const href = linkMatch[2].trim();
+        const internalPage = INTERNAL_ROUTE_MAP[href];
+        if (internalPage) {
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => {
+                navigateTo(internalPage);
+                setIsOpen(false);
+              }}
+              className="font-semibold text-[#C85A32] underline underline-offset-2 hover:text-[#B04B27]"
+            >
+              {label}
+            </button>
+          );
+        }
+        return (
+          <a
+            key={idx}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-[#C85A32] underline underline-offset-2 hover:text-[#B04B27]"
+          >
+            {label}
+          </a>
+        );
+      }
+
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        return (
+          <strong key={idx} className="font-semibold">
+            {part.slice(2, -2)}
+          </strong>
+        );
+      }
+      return <React.Fragment key={idx}>{part}</React.Fragment>;
+    });
+  };
+
+  const renderFormattedMessageText = (text: string): React.ReactNode => {
+    const lines = text.split('\n');
+    return lines.map((line, lineIdx) => {
+      const bulletNorm = line.replace(/^\s*\*\s+/, '• ');
+      return (
+        <React.Fragment key={lineIdx}>
+          {renderInlineMarkdown(bulletNorm)}
+          {lineIdx < lines.length - 1 && <br />}
+        </React.Fragment>
+      );
+    });
+  };
+
+  const inferBuyerNavActions = (queryRaw: string): ChatAction[] => {
     const q = queryRaw.trim().toLowerCase();
     const todayKey = getCurrentDayKey();
     const currentMess =
       nearbyMesses.find((m) => m.id === activeMessId) ?? nearbyMesses[0];
 
-    // n8n WhatsApp 1-5 Workflow commands
     const choiceMatch = q.match(/^([1-5])(?:\s*[:.\-]|$)/);
     if (choiceMatch && currentMess) {
       const choice = choiceMatch[1];
@@ -193,162 +259,28 @@ export const FloatingBot: React.FC = () => {
         }),
       }).catch(() => {});
 
-      if (choice === '1') {
-        const items = currentMess.menus[todayKey].lunch
-          .map((d) => `${d.name} (₹${d.price})`)
-          .join(', ');
-        return {
-          id: `bot-${Date.now()}`,
-          sender: 'bot',
-          text: `1️⃣ ${currentMess.name} — Today's Lunch (${currentMess.lunchTiming}): ${items}. Combo: ₹${currentMess.pricePerMeal}.`,
-          time: nowTime(),
-          actions: [
-            { type: 'open-mess', label: 'Open Menu', messId: currentMess.id },
-            { type: 'add-cart', label: '+ Add Lunch', messId: currentMess.id },
-          ],
-        };
-      }
-      if (choice === '2') {
-        const items = currentMess.menus[todayKey].dinner
-          .map((d) => `${d.name} (₹${d.price})`)
-          .join(', ');
-        return {
-          id: `bot-${Date.now()}`,
-          sender: 'bot',
-          text: `2️⃣ ${currentMess.name} — Today's Dinner (${currentMess.dinnerTiming}): ${items}. Combo: ₹${currentMess.pricePerMeal}.`,
-          time: nowTime(),
-          actions: [
-            { type: 'open-mess', label: 'Open Menu', messId: currentMess.id },
-          ],
-        };
-      }
-      if (choice === '3') {
-        return {
-          id: `bot-${Date.now()}`,
-          sender: 'bot',
-          text: `3️⃣ Owner Contact for ${currentMess.name}: WhatsApp +${currentMess.whatsappNumber}.`,
-          time: nowTime(),
-          actions: [
-            {
-              type: 'open-mess',
-              label: 'Open WhatsApp Dock',
-              messId: currentMess.id,
-            },
-          ],
-        };
-      }
       if (choice === '4') {
-        return {
-          id: `bot-${Date.now()}`,
-          sender: 'bot',
-          text: `4️⃣ Car / Bike / Walking directions ready for ${currentMess.name} (${formatDistance(
-            currentMess.distanceKm
-          )} away).`,
-          time: nowTime(),
-          actions: [
-            {
-              type: 'directions',
-              label: 'Open Satellite Route',
-              messId: currentMess.id,
-            },
-          ],
-        };
+        return [
+          {
+            type: 'directions',
+            label: `Route to ${currentMess.name.split(' ')[0]}`,
+            messId: currentMess.id,
+          },
+        ];
       }
-      return {
-        id: `bot-${Date.now()}`,
-        sender: 'bot',
-        text: `5️⃣ Send another dish name (like "chicken thali", "veg thali", "roti bhaji") or tap the location pill in the navbar to switch neighborhoods!`,
-        time: nowTime(),
-      };
+      if (choice === '1' || choice === '2' || choice === '3') {
+        return [
+          {
+            type: 'open-mess',
+            label: `Open ${currentMess.name.split(' ')[0]}`,
+            messId: currentMess.id,
+          },
+        ];
+      }
     }
 
     if (q.includes('cart') || q.includes('saved')) {
-      if (cartItems.length === 0) {
-        return {
-          id: `bot-${Date.now()}`,
-          sender: 'bot',
-          text: 'Your Saved Cart is currently empty. Ask me for a mess to add one!',
-          time: nowTime(),
-        };
-      }
-      const total = cartItems.reduce((sum, item) => {
-        const m = nearbyMesses.find((x) => x.id === item.messId);
-        return sum + (m ? m.pricePerMeal * item.quantity : 0);
-      }, 0);
-      return {
-        id: `bot-${Date.now()}`,
-        sender: 'bot',
-        text: `You have ${cartItems.length} mess(es) in your Saved Cart totaling ₹${total}.`,
-        time: nowTime(),
-        actions: [{ type: 'open-saved', label: 'Open Saved Cart' }],
-      };
-    }
-
-    if (q.includes('cheap') || q.includes('budget') || q.includes('low')) {
-      const sorted = [...nearbyMesses].sort(
-        (a, b) => a.pricePerMeal - b.pricePerMeal
-      );
-      const best = sorted[0];
-      if (best) {
-        return {
-          id: `bot-${Date.now()}`,
-          sender: 'bot',
-          text: `Most budget-friendly nearby: ${best.name} at ₹${best.pricePerMeal}/meal (${formatDistance(
-            best.distanceKm
-          )} away in ${best.area}).`,
-          time: nowTime(),
-          actions: [
-            { type: 'open-mess', label: 'View Menu', messId: best.id },
-            { type: 'add-cart', label: '+ Add to Cart', messId: best.id },
-          ],
-        };
-      }
-    }
-
-    if (q.includes('open')) {
-      const openList = nearbyMesses.filter((m) => getMessOpenStatus(m).isOpen);
-      const top = openList.slice(0, 2);
-      if (top.length === 0) {
-        return {
-          id: `bot-${Date.now()}`,
-          sender: 'bot',
-          text: 'No kitchens are currently marked open within your radius. Try expanding up to 10 km.',
-          time: nowTime(),
-        };
-      }
-      return {
-        id: `bot-${Date.now()}`,
-        sender: 'bot',
-        text: `${openList.length} kitchens are open right now. Top picks: ${top
-          .map((m) => `${m.name} (₹${m.pricePerMeal})`)
-          .join(' & ')}.`,
-        time: nowTime(),
-        actions: top.map((m) => ({
-          type: 'open-mess',
-          label: m.name.split(' ')[0],
-          messId: m.id,
-        })),
-      };
-    }
-
-    if (q.includes('veg') && !q.includes('non')) {
-      const vegList = nearbyMesses.filter((m) => m.diet === 'veg').slice(0, 2);
-      return {
-        id: `bot-${Date.now()}`,
-        sender: 'bot',
-        text:
-          vegList.length > 0
-            ? `Pure Veg kitchens near you: ${vegList
-                .map((m) => `${m.name} (₹${m.pricePerMeal})`)
-                .join(', ')}.`
-            : 'No Pure Veg kitchens found in your current radius.',
-        time: nowTime(),
-        actions: vegList.map((m) => ({
-          type: 'open-mess',
-          label: m.name.split(' ')[0],
-          messId: m.id,
-        })),
-      };
+      return [{ type: 'open-saved', label: 'Open Saved Cart' }];
     }
 
     const matchedMess: MessWithDistance | undefined = nearbyMesses.find((m) => {
@@ -362,34 +294,16 @@ export const FloatingBot: React.FC = () => {
 
     if (matchedMess) {
       setActiveMessId(matchedMess.id);
-      const todayLunch = matchedMess.menus[todayKey].lunch
-        .slice(0, 2)
-        .map((d) => d.name)
-        .join(', ');
-      return {
-        id: `bot-${Date.now()}`,
-        sender: 'bot',
-        text: `${matchedMess.name} (${matchedMess.area}, ${formatDistance(
-          matchedMess.distanceKm
-        )}) • ₹${matchedMess.pricePerMeal}/meal. Today's highlights: ${todayLunch}. Reply 1 (Lunch), 2 (Dinner), 3 (Owner), 4 (Route), 5 (New search).`,
-        time: nowTime(),
-        actions: [
-          { type: 'open-mess', label: 'Open Menu', messId: matchedMess.id },
-          { type: 'add-cart', label: '+ Add', messId: matchedMess.id },
-          { type: 'directions', label: 'Route', messId: matchedMess.id },
-        ],
-      };
+      return [
+        { type: 'open-mess', label: 'Open Menu', messId: matchedMess.id },
+        { type: 'directions', label: 'Route', messId: matchedMess.id },
+      ];
     }
 
-    return {
-      id: `bot-${Date.now()}`,
-      sender: 'bot',
-      text: `I found ${nearbyMesses.length} messes within ${radiusKm} km. Try asking for "Annapurna", "Vidyarthi", "Pure Veg", "Cheapest thali", or "What's open now?".`,
-      time: nowTime(),
-    };
+    return [];
   };
 
-  const buildOwnerReply = (queryRaw: string): ChatMessage => {
+  const buildOwnerDraftReply = (queryRaw: string): ChatMessage | null => {
     if (!ownedMess) {
       return {
         id: `bot-${Date.now()}`,
@@ -405,6 +319,10 @@ export const FloatingBot: React.FC = () => {
       ownedMess,
       allAdaptedMesses
     );
+    if (!parsed.draft) {
+      return null;
+    }
+
     return {
       id: `bot-${Date.now()}`,
       sender: 'bot',
@@ -414,7 +332,7 @@ export const FloatingBot: React.FC = () => {
     };
   };
 
-  const sendMessageText = async (text: string) => {
+  const sendMessageText = async (text: string, skipUserBubble = false) => {
     const trimmed = text.trim();
     if (!trimmed || isSendingChat) return;
 
@@ -424,10 +342,6 @@ export const FloatingBot: React.FC = () => {
       text: trimmed,
       time: nowTime(),
     };
-
-    const localReply = isOwnerMode
-      ? buildOwnerReply(trimmed)
-      : buildBuyerReply(trimmed);
 
     const payload: KhanavalChatPayload = {
       sessionId: getKhanavalChatSessionId(),
@@ -439,33 +353,59 @@ export const FloatingBot: React.FC = () => {
       ownedMessId: user?.ownedMessId ?? null,
     };
 
-    const hasStructuredLocalCard = isOwnerMode
-      ? Boolean(localReply.draft) || !ownedMess
-      : Boolean(localReply.actions && localReply.actions.length > 0);
-
-    setInput('');
-
-    if (hasStructuredLocalCard) {
-      setMessages((prev) => [...prev, userMsg, localReply]);
-      sendKhanavalChatMessage(payload).catch(() => {});
-      return;
+    if (!skipUserBubble) {
+      setInput('');
     }
 
-    setMessages((prev) => [...prev, userMsg]);
+    if (isOwnerMode) {
+      const ownerDraftReply = buildOwnerDraftReply(trimmed);
+      if (ownerDraftReply) {
+        setMessages((prev) =>
+          skipUserBubble ? [...prev, ownerDraftReply] : [...prev, userMsg, ownerDraftReply]
+        );
+        sendKhanavalChatMessage(payload).catch(() => {});
+        return;
+      }
+    }
+
+    if (!skipUserBubble) {
+      setMessages((prev) => [...prev, userMsg]);
+    }
+
     setIsSendingChat(true);
     try {
       const n8nText = await sendKhanavalChatMessage(payload);
+      const quickNavActions = !isOwnerMode
+        ? inferBuyerNavActions(trimmed)
+        : undefined;
+
       setMessages((prev) => [
         ...prev,
         {
           id: `bot-n8n-${Date.now()}`,
           sender: 'bot',
-          text: n8nText || localReply.text,
+          text: n8nText,
           time: nowTime(),
+          ...(quickNavActions && quickNavActions.length > 0
+            ? { actions: quickNavActions }
+            : {}),
         },
       ]);
-    } catch {
-      setMessages((prev) => [...prev, localReply]);
+    } catch (err) {
+      const errMsg =
+        err instanceof Error && err.name === 'AbortError'
+          ? 'The n8n workflow took too long to respond. Please tap Retry.'
+          : 'Could not reach the Khanaval n8n workflow right now. Please tap Retry.';
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `bot-err-${Date.now()}`,
+          sender: 'bot',
+          text: errMsg,
+          time: nowTime(),
+          actions: [{ type: 'retry', label: 'Retry', retryText: trimmed }],
+        },
+      ]);
     } finally {
       setIsSendingChat(false);
     }
@@ -526,6 +466,10 @@ export const FloatingBot: React.FC = () => {
   };
 
   const handleAction = (action: ChatAction) => {
+    if (action.type === 'retry' && action.retryText) {
+      sendMessageText(action.retryText, true);
+      return;
+    }
     if (action.type === 'owner-login') {
       logout();
       setIsOpen(false);
@@ -573,7 +517,7 @@ export const FloatingBot: React.FC = () => {
 
   const headerSubtitle = isOwnerMode
     ? 'Online • Manage menu, prices & hours'
-    : `Online • ≤ ${radiusKm} km guide`;
+    : `Online • n8n AI • ≤ ${radiusKm} km`;
 
   return (
     <div className={`fixed right-3 sm:right-5 z-40 ${bottomOffsetClass}`}>
@@ -762,6 +706,9 @@ export const FloatingBot: React.FC = () => {
                           {act.type === 'directions' && (
                             <Navigation className="h-3 w-3" />
                           )}
+                          {act.type === 'retry' && (
+                            <RotateCcw className="h-3 w-3" />
+                          )}
                           <span>{act.label}</span>
                           {(act.type === 'open-mess' ||
                             act.type === 'owner-login') && (
@@ -781,14 +728,18 @@ export const FloatingBot: React.FC = () => {
               <div className="flex items-start">
                 <div className="rounded-2xl rounded-bl-sm bg-white border border-[#1F1C19]/6 px-3.5 py-2 text-xs text-[#6B635B] shadow-sm inline-flex items-center gap-2">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C85A32]" />
-                  <span>Thinking...</span>
+                  <span>
+                    {waitingSeconds >= 3
+                      ? `Waiting for n8n workflow... (${waitingSeconds}s)`
+                      : 'Thinking...'}
+                  </span>
                 </div>
               </div>
             )}
           </div>
 
           {/* Role-Aware Quick Chips */}
-          <div className="px-3 py-2 bg-white/70 border-t border-[#1F1C19]/5 flex items-center gap-1.5 overflow-x-auto">
+          <div className="px-3 py-2 bg-white/70 border-t border-[#1F1C19]/5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {isOwnerMode
               ? OWNER_QUICK_CHIPS.map((chip) => (
                   <button
@@ -807,8 +758,9 @@ export const FloatingBot: React.FC = () => {
                   <button
                     key={prompt}
                     type="button"
+                    disabled={isSendingChat}
                     onClick={() => sendMessageText(prompt)}
-                    className="shrink-0 rounded-full bg-[#F5EFE6] hover:bg-[#EDE4D7] px-2.5 py-1 text-[11px] font-semibold text-[#1F1C19] transition-colors"
+                    className="shrink-0 rounded-full bg-[#F5EFE6] hover:bg-[#EDE4D7] disabled:opacity-50 px-2.5 py-1 text-[11px] font-semibold text-[#1F1C19] transition-colors"
                   >
                     {prompt}
                   </button>
@@ -831,7 +783,7 @@ export const FloatingBot: React.FC = () => {
               placeholder={
                 isOwnerMode
                   ? 'e.g. Add Aloo Matar ₹35 veg for Thu dinner...'
-                  : 'Ask about mess, dish, or price...'
+                  : 'Ask n8n bot about mess, dish, or price...'
               }
               className="flex-1 rounded-full bg-[#FAF6F0] border border-[#1F1C19]/10 px-3.5 py-2 text-xs text-[#1F1C19] placeholder:text-[#6B635B]/75"
             />
